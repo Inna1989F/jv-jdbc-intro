@@ -1,6 +1,5 @@
 package mate.academy.lib.dao;
 
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,7 +15,6 @@ import mate.academy.lib.util.ConnectionUtil;
 
 @Dao
 public class BookDaoImpl implements BookDao {
-    private BookDao bookDao;
 
     public Book create(Book book) {
         String sql = "INSERT INTO books (title, price) VALUES (?, ?)";
@@ -53,13 +51,8 @@ public class BookDaoImpl implements BookDao {
             statement.setLong(1, id);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    String title = resultSet.getString("title");
-                    BigDecimal price = resultSet.getBigDecimal("price");
-                    Book book = new Book();
-                    book.setId(id);
-                    book.setTitle(title);
-                    book.setPrice(price);
-                    return Optional.of(book);
+                    BookMapper mapper = new BookMapper();
+                    return Optional.of(mapper.map(resultSet));
                 }
             }
         } catch (SQLException e) {
@@ -71,17 +64,13 @@ public class BookDaoImpl implements BookDao {
     public List<Book> findAll() {
         String sql = "SELECT * FROM books";
         List<Book> books = new ArrayList<>();
+        BookMapper mapper = new BookMapper();
 
         try (Connection connection = ConnectionUtil.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql);
                 ResultSet resultSet = statement.executeQuery()) {
             while (resultSet.next()) {
-                Book book = new Book();
-                book.setId(resultSet.getLong("id"));
-                book.setTitle(resultSet.getString("title"));
-                book.setPrice(resultSet.getBigDecimal("price"));
-
-                books.add(book);
+                books.add(mapper.map(resultSet));
             }
         } catch (SQLException e) {
             throw new DataProcessingException("Can't get all books", e);
@@ -100,7 +89,8 @@ public class BookDaoImpl implements BookDao {
 
             int affectedRows = statement.executeUpdate();
             if (affectedRows < 1) {
-                throw new DataProcessingException("Can't update book", null);
+                throw new DataProcessingException("Can't update book with id: "
+                        + book.getId(), null);
 
             }
         } catch (SQLException e) {

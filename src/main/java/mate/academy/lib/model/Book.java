@@ -12,9 +12,7 @@ public class Book {
     }
 
     public Book() {
-        this.id = id;
-        this.title = title;
-        this.price = price;
+
     }
 
     public Long getId() {
