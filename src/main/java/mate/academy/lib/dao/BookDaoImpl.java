@@ -27,8 +27,8 @@ public class BookDaoImpl implements BookDao {
 
             int affectedRows = statement.executeUpdate();
             if (affectedRows < 1) {
-                throw new DataProcessingException("Expected to insert at least one row,"
-                        + " but was inserted 0 affectedRows ", null);
+                throw new DataProcessingException("Can't create book: " + book
+                        + ". No rows were inserted", null);
             }
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
@@ -51,8 +51,7 @@ public class BookDaoImpl implements BookDao {
             statement.setLong(1, id);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    BookMapper mapper = new BookMapper();
-                    return Optional.of(mapper.map(resultSet));
+                    return Optional.of(mapBook(resultSet));
                 }
             }
         } catch (SQLException e) {
@@ -64,13 +63,12 @@ public class BookDaoImpl implements BookDao {
     public List<Book> findAll() {
         String sql = "SELECT * FROM books";
         List<Book> books = new ArrayList<>();
-        BookMapper mapper = new BookMapper();
 
         try (Connection connection = ConnectionUtil.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql);
                 ResultSet resultSet = statement.executeQuery()) {
             while (resultSet.next()) {
-                books.add(mapper.map(resultSet));
+                books.add(mapBook(resultSet));
             }
         } catch (SQLException e) {
             throw new DataProcessingException("Can't get all books", e);
@@ -89,8 +87,7 @@ public class BookDaoImpl implements BookDao {
 
             int affectedRows = statement.executeUpdate();
             if (affectedRows < 1) {
-                throw new DataProcessingException("Can't update book with id: "
-                        + book.getId(), null);
+                throw new DataProcessingException("Can't update book with id", null);
 
             }
         } catch (SQLException e) {
@@ -111,5 +108,15 @@ public class BookDaoImpl implements BookDao {
         } catch (SQLException e) {
             throw new DataProcessingException("Can't delete book: " + id, e);
         }
+    }
+
+    private Book mapBook(ResultSet resultSet) throws SQLException {
+        Book book = new Book();
+
+        book.setId(resultSet.getObject("id", Long.class));
+        book.setTitle(resultSet.getString("title"));
+        book.setPrice(resultSet.getBigDecimal("price"));
+
+        return book;
     }
 }
